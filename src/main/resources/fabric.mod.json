@@ -24,6 +24,9 @@
       "net.danygames2014.shineko.Shineko"
     ]
   },
+  "custom": {
+    "shineko:names_diagonals": true
+  },
   "accessWidener": "shineko.accesswidener",
   "mixins": [
     "shineko.mixins.json"

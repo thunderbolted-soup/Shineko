@@ -80,40 +80,14 @@ public class LightUpdateMixin implements ShinekoLightUpdate {
         boolean wasDirty = chunk.dirty;
         chunk.setLight(type, x & 15, y, z & 15, lightLevel);
 
-        int cx = x >> 4;
-        int cy = y >> 4;
-        int cz = z >> 4;
-
-
-        long key = (((long) cx & 0xFFFFFFL) << 40)
-                | (((long) cz & 0xFFFFFFL) << 16)
-                | ((long) cy & 0xFFFFL);
-        visitedChunkKeys.add(key);
-
-        // Extract local position inside the 16x16x16 section
-        int lx = x & 15;
-        int ly = y & 15;
-        int lz = z & 15;
-
-        // 2. X-Axis Borders
-        if (lx == 0) {
-            visitedChunkKeys.add((((long) (cx - 1) & 0xFFFFFFL) << 40) | (((long) cz & 0xFFFFFFL) << 16) | ((long) cy & 0xFFFFL));
-        } else if (lx == 15) {
-            visitedChunkKeys.add((((long) (cx + 1) & 0xFFFFFFL) << 40) | (((long) cz & 0xFFFFFFL) << 16) | ((long) cy & 0xFFFFL));
-        }
-
-        // 3. Y-Axis Borders
-        if (ly == 0) {
-            visitedChunkKeys.add((((long) cx & 0xFFFFFFL) << 40) | (((long) cz & 0xFFFFFFL) << 16) | ((long) (cy - 1) & 0xFFFFL));
-        } else if (ly == 15) {
-            visitedChunkKeys.add((((long) cx & 0xFFFFFFL) << 40) | (((long) cz & 0xFFFFFFL) << 16) | ((long) (cy + 1) & 0xFFFFL));
-        }
-
-        // 4. Z-Axis Borders
-        if (lz == 0) {
-            visitedChunkKeys.add((((long) cx & 0xFFFFFFL) << 40) | (((long) (cz - 1) & 0xFFFFFFL) << 16) | ((long) cy & 0xFFFFL));
-        } else if (lz == 15) {
-            visitedChunkKeys.add((((long) cx & 0xFFFFFFL) << 40) | (((long) (cz + 1) & 0xFFFFFFL) << 16) | ((long) cy & 0xFFFFL));
+        // Smooth light reads a place from across edges and corners too, so every section within one block of the
+        // changed place draws it: two at a face of the section, four at an edge, eight at a corner
+        for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) {
+            for (int cy = (y - 1) >> 4; cy <= (y + 1) >> 4; cy++) {
+                for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) {
+                    visitedChunkKeys.add((((long) cx & 0xFFFFFFL) << 40) | (((long) cz & 0xFFFFFFL) << 16) | ((long) cy & 0xFFFFL));
+                }
+            }
         }
 
         chunk.dirty = wasDirty;
